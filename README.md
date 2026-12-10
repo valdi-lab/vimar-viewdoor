@@ -100,7 +100,11 @@ certificate.
 The internal RTSP relay binds only to `127.0.0.1`. It does not need a published
 RTSP port. In a container installation, that loopback address refers to the HA
 container itself. The relay starts on demand and closes after it has no viewers
-and has been idle for approximately 90 seconds.
+and has been idle for approximately 30 seconds. Watching is not time-limited:
+the idle timer only runs once nobody is viewing. Home Assistant keeps its own
+stream open for about 30 seconds after the last viewer leaves, so the monitor is
+usually free for the View Door app 30-40 seconds after the camera is closed. A
+dashboard showing a live thumbnail of the camera keeps the monitor busy.
 
 The monitor serves one live view at a time. If it ends the relay's session (for
 example when the View Door app opens its own live view) or stops sending video
@@ -204,7 +208,7 @@ outdoor microphone or speaker is active.
 **View Door on the phone cannot connect**
 
 Disconnect the standalone preview and close other viewers. HA's idle RTSP relay
-may take about 90 seconds to close. Avoid testing with the phone, HA and the
+may take about 40 seconds to close after the camera view is closed. Avoid testing with the phone, HA and the
 standalone app all connected at once.
 
 **No incoming-call event appears**

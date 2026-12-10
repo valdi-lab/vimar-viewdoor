@@ -16,8 +16,9 @@ from quii_helper.camera.connection.session import CameraConnector
 from quii_helper.protocols.quii.live_packets import build_live_play_packet
 from quii_helper.protocols.tcp.live.session import LanTcpSession
 
-# Close an unused relay this long after the last stream request.
-RELAY_IDLE_SECONDS = 90
+# Close an unused relay this long after the last stream request. The monitor
+# serves one live view at a time, so a short value frees it for the app sooner.
+RELAY_IDLE_SECONDS = 30
 # Treat a running relay as dead when no H.264 access unit arrives for this long,
 # e.g. after the monitor hands its single live view to the View Door app.
 RELAY_STALL_SECONDS = 30
