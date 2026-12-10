@@ -14,9 +14,10 @@ from homeassistant.helpers.event import async_track_time_interval
 from .archive_store import ArchiveStore
 from .backend import AuthenticationError, CertificateChangedError, ViewDoorBackend
 from .const import CONF_CHANNEL, CONF_FINGERPRINT, CONF_STREAM, DOMAIN, RELAY_CHECK_SECONDS
+from .gate import GateController, GateOpener
 
 _LOGGER = logging.getLogger(__name__)
-PLATFORMS = [Platform.BUTTON, Platform.CAMERA, Platform.EVENT]
+PLATFORMS = [Platform.BUTTON, Platform.CAMERA, Platform.EVENT, Platform.LOCK]
 
 
 def _archive_dir(hass: HomeAssistant, entry_id: str) -> Path:
@@ -37,6 +38,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         raise ConfigEntryAuthFailed("The monitor certificate changed; reconfigure the integration") from err
     except (OSError, ValueError, ET.ParseError) as err:
         raise ConfigEntryNotReady("Unable to read the View Door monitor") from err
+    # One controller for buttons and locks: one opening at a time, shared cooldown.
+    backend.gate_controller = GateController(GateOpener(backend))
     try:
         store = ArchiveStore(backend, _archive_dir(hass, entry.entry_id))
         await hass.async_add_executor_job(store.prune)

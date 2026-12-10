@@ -37,6 +37,14 @@
       "open_driveway": {
         "name": "Apri carrabile"
       }
+    },
+    "lock": {
+      "pedestrian_gate": {
+        "name": "Cancello pedonale"
+      },
+      "driveway_gate": {
+        "name": "Cancello carrabile"
+      }
     }
   },
   "exceptions": {

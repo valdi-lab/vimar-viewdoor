@@ -19,6 +19,6 @@
   "requirements": [
     "quii-helper==0.2.0"
   ],
-  "version": "0.4.0-valdi.1",
+  "version": "0.5.0-valdi.1",
   "issue_tracker": "https://github.com/zepedropaixao/vimar-viewdoor/issues"
 }

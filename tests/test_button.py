@@ -9,6 +9,7 @@ import pytest
 
 ROOT = Path(__file__).parents[1] / 'custom_components/vimar_viewdoor'
 BUTTON_KEYS = {'open_pedestrian', 'open_driveway'}
+LOCK_KEYS = {'pedestrian_gate', 'driveway_gate'}
 ERROR_KEYS = {'gate_busy', 'gate_cooldown', 'gate_not_sent', 'gate_outcome_unknown',
               'archive_not_loaded', 'archive_unknown_item', 'archive_unavailable'}
 
@@ -18,6 +19,8 @@ def test_translations_cover_buttons_and_errors(filename):
     data = json.loads((ROOT / filename).read_text(encoding='utf-8'))
     assert set(data['entity']['button']) == BUTTON_KEYS
     assert all(data['entity']['button'][k]['name'] for k in BUTTON_KEYS)
+    assert set(data['entity']['lock']) == LOCK_KEYS
+    assert all(data['entity']['lock'][k]['name'] for k in LOCK_KEYS)
     assert set(data['exceptions']) == ERROR_KEYS
     assert set(data['config']['step']) == {'user', 'reauth_confirm'}
 

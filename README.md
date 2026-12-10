@@ -25,7 +25,7 @@ Qualvision. It is distinct from integrations for Vimar VIEW, By-me or SIP device
 | Incoming doorbell calls | Unverified `call_candidate` event during an active camera preview | Unverified candidate display during preview |
 | Simulate a call | Not implemented | Silent local UI simulation; the physical bell is not activated |
 | Answer, decline or hang up a real device call | Not implemented | Not implemented; opening audio is not a verified answer acknowledgment |
-| Door/gate unlocking | Two buttons (pedestrian, driveway); single attempt per press, ported from antnic/ha-vimar-view-door | Not implemented |
+| Door/gate unlocking | Two buttons and two lock entities (pedestrian, driveway); single attempt per command, ported from antnic/ha-vimar-view-door | Not implemented |
 | Picture archive | Media panel, one folder per day; listing and download tested on an IDS9457AW | Not implemented |
 
 Neither an Android emulator nor the vendor cloud is required for this project's
@@ -137,6 +137,18 @@ which was physically verified on an IDS9457AW.
 - Acknowledgement is not proof of movement; there is no gate position sensor.
 - Whether a press works while the camera is being viewed in HA is not yet
   verified. The log records whether a camera relay was active at press time.
+
+The same two outputs are also **lock** entities, **Pedestrian gate** and
+**Driveway gate**, as in antnic's integration. They are meant for Apple Home
+(HomeKit Bridge) and voice assistants, which handle locks specially, for
+example asking to unlock the phone before opening.
+
+- Unlock (or open) sends the same single command as the button, through the
+  same lock and cooldown: a lock and a button never send at the same time.
+- The state is cosmetic. The output only receives a pulse and the monitor does
+  not report the gate position, so after a successful command the lock shows
+  *unlocked* for 5 seconds, then *locked* again.
+- Locking sends nothing to the monitor; it only resets the displayed state.
 
 ## Picture archive
 

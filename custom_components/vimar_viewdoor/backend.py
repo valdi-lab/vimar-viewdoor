@@ -114,6 +114,8 @@ class ViewDoorBackend:
         self.on_relay_check = None
         # ArchiveStore set by async_setup_entry; None if the archive is disabled.
         self.archive = None
+        # GateController shared by the gate buttons and locks, set by async_setup_entry.
+        self.gate_controller = None
 
     @property
     def auth_code(self) -> str:

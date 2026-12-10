@@ -37,6 +37,14 @@
       "open_driveway": {
         "name": "Open driveway gate"
       }
+    },
+    "lock": {
+      "pedestrian_gate": {
+        "name": "Pedestrian gate"
+      },
+      "driveway_gate": {
+        "name": "Driveway gate"
+      }
     }
   },
   "exceptions": {
