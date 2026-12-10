@@ -1,8 +1,9 @@
 # Vimar View Door for Home Assistant
 
 An experimental local integration for Vimar video door phones that use the
-**View Door** mobile app. It provides a Home Assistant camera and a separate
-browser-based test app for investigating audio and call notifications.
+**View Door** mobile app. It provides a Home Assistant camera, buttons to open
+the pedestrian and driveway gates, and a separate browser-based test app for
+investigating audio and call notifications.
 
 Maintained by [@zepedropaixao](https://github.com/zepedropaixao).
 This is an independent community project, with no affiliation to Vimar or
@@ -23,7 +24,7 @@ Qualvision. It is distinct from integrations for Vimar VIEW, By-me or SIP device
 | Incoming doorbell calls | Unverified `call_candidate` event during an active camera preview | Unverified candidate display during preview |
 | Simulate a call | Not implemented | Silent local UI simulation; the physical bell is not activated |
 | Answer, decline or hang up a real device call | Not implemented | Not implemented; opening audio is not a verified answer acknowledgment |
-| Door/gate unlocking | Not implemented | Not implemented |
+| Door/gate unlocking | Two buttons (pedestrian, driveway); single attempt per press, ported from antnic/ha-vimar-view-door | Not implemented |
 
 Neither an Android emulator nor the vendor cloud is required for this project's
 local camera connection. The standalone test app is optional; it is not part of
@@ -111,6 +112,29 @@ example when the View Door app opens its own live view) or stops sending video
 for 30 seconds, the relay is closed and Home Assistant discards the stream bound
 to it. The next time the camera is opened, a fresh relay is started, so the
 integration no longer needs to be reloaded after the app has been used.
+
+## Gate buttons
+
+The integration adds two buttons to the monitor's device: **Open pedestrian
+gate** (output 1) and **Open driveway gate** (output 2). The mapping follows the
+original installation that verified it; check it on yours with someone watching
+the gates.
+
+A press reads the stream key over the pinned HTTPS connection, opens a short
+stream session on TCP 34567, sends the vendor's encrypted unlock packet and the
+`set.device.opendoor` command, then closes the session. The sequence is ported
+byte-for-byte from [antnic/ha-vimar-view-door](https://github.com/antnic/ha-vimar-view-door),
+which was physically verified on an IDS9457AW.
+
+- Every press is a **single attempt**: nothing is retried automatically.
+- Both buttons share one lock and a 5-second cooldown, so a double tap or an
+  automation firing twice does not send two commands.
+- If the monitor cannot be reached before the unlock packet is sent, HA reports
+  that nothing was sent. If sending is interrupted after that, HA reports that
+  the gate may have moved.
+- Acknowledgement is not proof of movement; there is no gate position sensor.
+- Whether a press works while the camera is being viewed in HA is not yet
+  verified. The log records whether a camera relay was active at press time.
 
 ## Experimental call events
 

@@ -113,8 +113,17 @@ class ViewDoorBackend:
         # check, so Home Assistant drops a stream bound to a closed relay URL.
         self.on_relay_check = None
 
-    def read_status(self) -> ET.Element:
-        """Read metadata only. Pin the certificate before sending credentials."""
+    @property
+    def auth_code(self) -> str:
+        """Encoded device password (QvEncrypt.EncodeDevicePassword: SHA-256 hex)."""
+        return hashlib.sha256(self._password.encode()).hexdigest()
+
+    def cgi_request(self, command: str, content: ET.Element | None = None) -> ET.Element:
+        """POST one /tdkcgi command and return the parsed envelope.
+
+        Pins the certificate before sending credentials and rejects password
+        errors. Other device error codes are left to the caller.
+        """
         # The device uses a private vendor CA. Subsequent connections are
         # authenticated by the exact fingerprint saved during user setup.
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
@@ -129,12 +138,12 @@ class ViewDoorBackend:
             self.fingerprint = fingerprint
             envelope = ET.Element("envelope")
             body = ET.SubElement(envelope, "body")
-            ET.SubElement(body, "command").text = "get.device.status"
-            ET.SubElement(body, "content")
+            ET.SubElement(body, "command").text = command
+            body.append(content if content is not None else ET.Element("content"))
             header = ET.SubElement(envelope, "header")
             for tag, value in {
                 "security": "username", "username": "adminapp2",
-                "password": hashlib.sha256(self._password.encode()).hexdigest(),
+                "password": self.auth_code,
                 "passwordencode": "1",
             }.items():
                 ET.SubElement(header, tag).text = value
@@ -149,14 +158,44 @@ class ViewDoorBackend:
             if response.status != 200:
                 raise OSError("Device returned an HTTP error")
             root = ET.fromstring(raw)
-            error = root.findtext("./body/error", "missing")
-            if error in ("401", "-3", "-4", "-45"):
+            if root.findtext("./body/error", "missing") in ("401", "-3", "-4", "-45"):
                 raise AuthenticationError("Device password rejected")
-            if error != "0":
-                raise OSError("Device rejected the status request")
             return root
         finally:
             conn.close()
+
+    def read_status(self) -> ET.Element:
+        """Read metadata only. Pin the certificate before sending credentials."""
+        root = self.cgi_request("get.device.status")
+        if root.findtext("./body/error", "missing") != "0":
+            raise OSError("Device rejected the status request")
+        return root
+
+    def request_stream_key(self) -> bytes:
+        """Fetch the AES key for a stream session (command used by View Door)."""
+        content = ET.Element("content", {"class": "com.quvii.qvweb.device.bean.requset.Content"})
+        root = self.cgi_request("get.device.streamkey", content)
+        if root.findtext("./body/error", "missing") != "0":
+            raise OSError("Device rejected the stream key request")
+        key = (root.findtext(".//key") or "").strip().encode("ascii")
+        if len(key) != 32:
+            raise ValueError("The monitor did not supply a 32-byte stream key")
+        return key
+
+    def request_open_door(self, channel: int, lock_number: int) -> str:
+        """Send set.device.opendoor and return the device error code (not retried)."""
+        content = ET.Element(
+            "content", {"class": "com.quvii.qvweb.device.bean.requset.DeviceUnlockContent"})
+        ET.SubElement(content, "door").text = str(channel)
+        ET.SubElement(content, "locknumber").text = str(lock_number)
+        ET.SubElement(content, "password").text = self.auth_code
+        root = self.cgi_request("set.device.opendoor", content)
+        return root.findtext("./body/error", "missing")
+
+    @property
+    def relay_active(self) -> bool:
+        """Whether a camera relay currently holds a live session (diagnostics)."""
+        return self._stream is not None
 
     def initialize(self) -> DeviceInfo:
         with self._lock:

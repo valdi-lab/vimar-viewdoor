@@ -1,0 +1,56 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Collega il monitor Vimar View Door",
+        "description": "Inserisci l'indirizzo IP locale e la password numerica del dispositivo usata da View Door. La connessione è solo locale. Il certificato presentato da questo indirizzo durante la configurazione verrà ricordato per le connessioni successive. Camera e pulsanti di apertura sono sperimentali; notifiche di chiamata e audio bidirezionale non sono inclusi.",
+        "data": {
+          "name": "Nome",
+          "host": "Indirizzo IP del monitor",
+          "password": "Password del dispositivo View Door"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Aggiorna la password del dispositivo",
+        "data": {
+          "password": "Password del dispositivo View Door"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Il monitor ha rifiutato questa password del dispositivo.",
+      "cannot_connect": "Impossibile collegarsi al monitor.",
+      "invalid_device": "Inserisci un indirizzo IP locale e la password numerica di un monitor View Door supportato.",
+      "certificate_changed": "Il certificato del dispositivo è cambiato. Verifica che sia il tuo monitor, poi rimuovi e aggiungi di nuovo l'integrazione."
+    },
+    "abort": {
+      "already_configured": "Questo monitor è già configurato.",
+      "reauth_successful": "Password del dispositivo aggiornata.",
+      "wrong_device": "Il monitor non corrisponde al dispositivo configurato."
+    }
+  },
+  "entity": {
+    "button": {
+      "open_pedestrian": {
+        "name": "Apri pedonale"
+      },
+      "open_driveway": {
+        "name": "Apri carrabile"
+      }
+    }
+  },
+  "exceptions": {
+    "gate_busy": {
+      "message": "Un'altra apertura è ancora in corso. Controlla il cancello prima di riprovare."
+    },
+    "gate_cooldown": {
+      "message": "Aspetta qualche secondo e controlla il cancello prima di premere di nuovo."
+    },
+    "gate_not_sent": {
+      "message": "Impossibile raggiungere il monitor: nessun comando di apertura è stato inviato. Puoi riprovare."
+    },
+    "gate_outcome_unknown": {
+      "message": "Il comando di apertura si è interrotto: il cancello potrebbe essersi mosso. Controllalo prima di riprovare; il comando non è stato ripetuto."
+    }
+  }
+}

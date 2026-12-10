@@ -12,7 +12,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from .backend import AuthenticationError, CertificateChangedError, ViewDoorBackend
 from .const import CONF_CHANNEL, CONF_FINGERPRINT, CONF_STREAM, DOMAIN, RELAY_CHECK_SECONDS
 
-PLATFORMS = [Platform.CAMERA, Platform.EVENT]
+PLATFORMS = [Platform.BUTTON, Platform.CAMERA, Platform.EVENT]
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     backend = ViewDoorBackend(

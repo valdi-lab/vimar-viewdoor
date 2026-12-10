@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Connect your Vimar View Door monitor",
-        "description": "Enter its local IP address and the numeric device password used by View Door. This uses a local connection. The certificate presented by this address during setup will be remembered for later connections. Camera support is experimental; ring alerts and two-way audio are not included.",
+        "description": "Enter its local IP address and the numeric device password used by View Door. This uses a local connection. The certificate presented by this address during setup will be remembered for later connections. Camera and gate buttons are experimental; ring alerts and two-way audio are not included.",
         "data": {
           "name": "Name",
           "host": "Monitor IP address",
@@ -27,6 +27,30 @@
       "already_configured": "This monitor is already configured.",
       "reauth_successful": "Device password updated.",
       "wrong_device": "The monitor identity does not match the configured device."
+    }
+  },
+  "entity": {
+    "button": {
+      "open_pedestrian": {
+        "name": "Open pedestrian gate"
+      },
+      "open_driveway": {
+        "name": "Open driveway gate"
+      }
+    }
+  },
+  "exceptions": {
+    "gate_busy": {
+      "message": "Another opening command is still in progress. Check the gate before trying again."
+    },
+    "gate_cooldown": {
+      "message": "Wait a few seconds and check the gate before pressing again."
+    },
+    "gate_not_sent": {
+      "message": "The monitor could not be reached: no opening command was sent. You can try again."
+    },
+    "gate_outcome_unknown": {
+      "message": "The opening command was interrupted: the gate may have moved. Check it before trying again; the command was not repeated."
     }
   }
 }

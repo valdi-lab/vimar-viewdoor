@@ -1,0 +1,124 @@
+{
+  "source": "antnic/ha-vimar-view-door@0365d853 custom_components/vimar_view_door/vimar_api.py (_stream_unlock)",
+  "auth_code": "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4",
+  "key": "0123456789ABCDEFfedcba9876543210",
+  "timestamp": 1765000000,
+  "cases": [
+    {
+      "lock_number": 1,
+      "channel": 1,
+      "result": true,
+      "events": [
+        {
+          "type": "cgi",
+          "command": "get.device.streamkey",
+          "content": null
+        },
+        {
+          "type": "connect",
+          "port": 34567
+        },
+        {
+          "type": "send",
+          "hex": "aa40c333690000000070004e0001000101000000000000000000000000000000e72847e4cbee185a64d5e4e87fca8a0bdc25a278c9a25698e16fd69a887648d042984fe5463728a15843d126e02570ee0ca05a74f4f3c013c74baaebebeceafc8344123a66b3a90423024bb112355005ec68bfa6dc89325c65a2995fc848a8add3742979a37fe5c3734b81076a78caa8"
+        },
+        {
+          "type": "recv"
+        },
+        {
+          "type": "send",
+          "hex": "fe40c3336900000000700050000400000000000000000000000000000000000029fb99464bff50ba1baae1952a4e02eb335ce23095f89ce6af99aaf18e32e7900b546507463badbdd58cca86261349cae7cd1c76bc4e2673cba1d832f465fe37bdeac6593ba6473652d51ebb5e5f0f639326ba4f748dcc3568df68fb16c0e3329125c057294202be8001d5929413d9c0"
+        },
+        {
+          "type": "cgi",
+          "command": "set.device.opendoor",
+          "content": {
+            "tag": "content",
+            "attrib": {
+              "class": "com.quvii.qvweb.device.bean.requset.DeviceUnlockContent"
+            },
+            "children": [
+              [
+                "door",
+                "1"
+              ],
+              [
+                "locknumber",
+                "1"
+              ],
+              [
+                "password",
+                "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4"
+              ]
+            ]
+          }
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.3
+        },
+        {
+          "type": "close"
+        }
+      ]
+    },
+    {
+      "lock_number": 2,
+      "channel": 1,
+      "result": true,
+      "events": [
+        {
+          "type": "cgi",
+          "command": "get.device.streamkey",
+          "content": null
+        },
+        {
+          "type": "connect",
+          "port": 34567
+        },
+        {
+          "type": "send",
+          "hex": "aa40c333690000000070004e0001000101000000000000000000000000000000e72847e4cbee185a64d5e4e87fca8a0bdc25a278c9a25698e16fd69a887648d042984fe5463728a15843d126e02570ee0ca05a74f4f3c013c74baaebebeceafc8344123a66b3a90423024bb112355005ec68bfa6dc89325c65a2995fc848a8add3742979a37fe5c3734b81076a78caa8"
+        },
+        {
+          "type": "recv"
+        },
+        {
+          "type": "send",
+          "hex": "fe40c3336900000000700050000400000000000000000000000000000000000015b55e0897a58c2f4ca0fd6d5b9d91cdfb6b5f8401e24f0d10d2c98317336c778700a32fc78d0a48303613b5664c89cbcc8b4e57c66a7711d8720284e3e2e37ea0bf3f0a6fb25147bb00164d876abd33fd98c996611b3754eaa834218f67e5fecd6db2d8201a90a97810186c8dbb76a4"
+        },
+        {
+          "type": "cgi",
+          "command": "set.device.opendoor",
+          "content": {
+            "tag": "content",
+            "attrib": {
+              "class": "com.quvii.qvweb.device.bean.requset.DeviceUnlockContent"
+            },
+            "children": [
+              [
+                "door",
+                "1"
+              ],
+              [
+                "locknumber",
+                "2"
+              ],
+              [
+                "password",
+                "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4"
+              ]
+            ]
+          }
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.3
+        },
+        {
+          "type": "close"
+        }
+      ]
+    }
+  ]
+}
