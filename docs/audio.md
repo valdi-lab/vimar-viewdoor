@@ -22,6 +22,10 @@ be built on verified behaviour rather than guesses.
 - **The indoor monitor shows it.** During a talk session it displays the same
   icon as when the View Door app is in a conversation: a phone, sound waves and
   a monitor.
+- **The camera bridge can carry the sound, with one fix.** `quii-helper` 0.9.0
+  can add the audio track to the camera's RTSP stream. On this monitor that
+  works only after correcting the channel count the monitor declares. Without
+  the fix, the whole camera stream stops.
 
 ## Test setup
 
@@ -30,7 +34,7 @@ be built on verified behaviour rather than guesses.
 | Indoor monitor | IDS9457AW Wi-Fi monitor |
 | Firmware | `V100.R001.A344.00.G0078.B003` |
 | Camera selection | Channel 1, stream 2 (the HA default) |
-| Library | `quii-helper` 0.2.0 (the integration now uses 0.9.0), LAN only, no vendor cloud |
+| Library | `quii-helper` 0.2.0 for sections 1–4 and 0.9.0 for section 5 (the integration now uses 0.9.0), LAN only, no vendor cloud |
 | Talk session code | [`examples/local_preview/talk.py`](../examples/local_preview/talk.py), unchanged |
 
 The measurements used short local probe scripts, which are not part of this
@@ -152,7 +156,74 @@ from the panel's microphone.
   profile that was used; bit 1 is probably mu-law, which was not tested.
 - **Quiet stretch.** In both listening runs, seconds 15–17 of the talk session
   were nearly silent, although only silence was being sent. The beep run did
-  not show this, and the cause is unknown.
+  not show this, and the cause is unknown. Section 5 found similar short
+  stretches of exact digital silence.
+
+## 5. Audio through the camera's RTSP bridge
+
+The integration's camera is a local RTSP bridge: `quii-helper` reads the
+preview and serves it to HA. Since 0.9.0, `serve_rtsp(audio=True)` can add the
+preview's G.711 track to it. The integration does not enable this. This
+section records one test on the monitor, for documentation only.
+
+### Why enabling it is not enough
+
+This part comes from the `quii-helper` 0.9.0 source and was reproduced offline
+with its real classes, not on the monitor:
+
+- **The channel count.** Every audio frame from this monitor declares 0
+  channels (byte `0x0F` of the CPacket header). `quii-helper` 0.9.0 accepts
+  RTSP audio only as G.711 at 8000 Hz with exactly 1 channel.
+- **The whole stream stops.** The audio frame is rejected inside the thread
+  that also produces the video, so the camera stream stops with it. A
+  simulated monitor that declared 0 channels stopped the real 0.9.0
+  `CameraRtspStream` at its first audio frame, with
+  `audio sample rate and channels must be positive`. Passing `audio=True` alone
+  would therefore break the HA camera.
+- **The monitor's clock.** With audio on, the bridge also times the video with
+  the date and milliseconds in each frame, instead of its own counter. A value
+  it cannot parse would stop the stream too. This had never been tried on the
+  monitor before this test.
+
+### Test on the monitor
+
+The probe changed one thing in `quii-helper`. At the point where it turns
+audio frames into RTSP audio, a small wrapper rewrote the channel count from 0
+to 1 and measured the sound going in. The probe then:
+
+1. started the bridge with `audio=True`;
+2. recorded it with FFmpeg over RTSP/TCP for 23 s, as a viewer would: video
+   copied as it was, audio decoded to a WAV file;
+3. opened the talk session after 8 s and kept it open, sending silence;
+4. after the recording, closed the talk session while the preview stayed open,
+   and watched the bridge for 5 s;
+5. closed the bridge and opened a new preview.
+
+| Check | Result |
+| --- | --- |
+| Bridge ready (H.264 keyframe and audio format) | 2.4 s after start |
+| Tracks seen by FFmpeg | H.264 Main, 480×280, 25 fps; G.711 A-law (PCMA), 8000 Hz, mono |
+| Monitor's clock | Accepted for video and audio; no value refused |
+| Bridge during the recording | Running throughout, no error |
+| Recorded file | 23.0 s of video (575 frames) and 23.0 s of audio, without gaps |
+| Before the talk session | Digital silence, entering the bridge and in the file |
+| With the talk session open | Sound in 77 % of the 40 ms blocks entering the bridge and 80 % in the file, same peak (12032 of 32767) |
+| Sound after the talk session opened | Within about 0.2 s, in the file too |
+| Talk session closed, preview kept open | The bridge kept running; the audio went back to digital silence |
+| New preview after the bridge closed | Accepted at once |
+
+Other observations:
+
+- **Silent stretches.** While the talk session was open, the sound had eight
+  stretches of exact digital silence, 0.1–0.9 s each and about 20 % of the
+  time in all. They were the same on both sides of the bridge, so they come
+  from the monitor, not the bridge. A noise gate in the panel is likely: the
+  street was quiet at night.
+- **Clock.** The monitor's clock was about 4 s behind the computer's. The
+  bridge uses it only to space frames, so this did not matter.
+- **Not measured.** Lip sync was not measured. `quii-helper` 0.9.0 notes that
+  it does not send RTCP sender reports yet, so players may drift. Playback in
+  HA itself was not tested: only FFmpeg was used as the viewer.
 
 ## Still unverified
 
@@ -164,6 +235,8 @@ from the panel's microphone.
 - Intelligibility of real speech sent to the panel. Only beeps were sent.
 - The standalone test app's browser interface. Its `talk.py` sequence is what
   the probes used, but the app itself was not run in these tests.
+- Playback of the bridge's audio in HA, through go2rtc and WebRTC, and lip
+  sync with the video.
 
 ## Feasible features
 
@@ -195,10 +268,15 @@ A control, such as a switch, that opens the talk session on demand, sends
 silence to keep it open, and closes it after a maximum time. The outdoor sound
 then arrives in the preview's audio track. To reach the HA frontend:
 
-- **Today's RTSP bridge is video-only.** The integration now uses
-  `quii-helper` 0.9.0, whose `serve_rtsp()` can add a G.711 track with
-  `audio=True`. That option is not enabled yet and has not been verified on
-  Vimar.
+- **The camera bridge can carry it.** With `quii-helper` 0.9.0 and the
+  channel-count fix, the bridge delivered the outdoor sound next to the video
+  (section 5). The fix would belong in `quii-helper`, so that it accepts G.711
+  frames that declare 0 channels as mono. Doing it inside the integration
+  would mean replacing a private part of the library.
+- **Silent until listening.** Without the talk session the track is digital
+  silence. The camera could carry audio only while listening, or carry a
+  silent track the rest of the time. Turning audio on and off restarts the
+  stream, so viewers would reconnect.
 - **The HA player drops this audio.** HA's HLS stream keeps only AAC and MP3
   audio, so the G.711 track is lost there. It can be played over WebRTC through
   go2rtc, which accepts PCMA, or after transcoding to AAC.
