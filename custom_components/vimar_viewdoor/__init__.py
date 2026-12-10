@@ -1,6 +1,8 @@
 """Vimar View Door local camera integration."""
 from datetime import timedelta
+import logging
 from pathlib import Path
+import shutil
 import xml.etree.ElementTree as ET
 
 from homeassistant.config_entries import ConfigEntry
@@ -9,10 +11,16 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers.event import async_track_time_interval
 
+from .archive_store import ArchiveStore
 from .backend import AuthenticationError, CertificateChangedError, ViewDoorBackend
 from .const import CONF_CHANNEL, CONF_FINGERPRINT, CONF_STREAM, DOMAIN, RELAY_CHECK_SECONDS
 
+_LOGGER = logging.getLogger(__name__)
 PLATFORMS = [Platform.BUTTON, Platform.CAMERA, Platform.EVENT]
+
+
+def _archive_dir(hass: HomeAssistant, entry_id: str) -> Path:
+    return Path(hass.config.path(".storage", DOMAIN, entry_id, "archive"))
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     backend = ViewDoorBackend(
@@ -29,6 +37,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         raise ConfigEntryAuthFailed("The monitor certificate changed; reconfigure the integration") from err
     except (OSError, ValueError, ET.ParseError) as err:
         raise ConfigEntryNotReady("Unable to read the View Door monitor") from err
+    try:
+        store = ArchiveStore(backend, _archive_dir(hass, entry.entry_id))
+        await hass.async_add_executor_job(store.prune)
+        backend.archive = store
+    except Exception:  # noqa: BLE001 - the picture archive must never block camera and gates
+        _LOGGER.warning("Picture archive disabled", exc_info=True)
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = backend
 
     async def check_idle(_now):
@@ -56,3 +70,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     backend = hass.data[DOMAIN].pop(entry.entry_id)
     await hass.async_add_executor_job(backend.close)
     return True
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Delete the cached archive pictures together with the monitor."""
+    await hass.async_add_executor_job(
+        lambda: shutil.rmtree(_archive_dir(hass, entry.entry_id), ignore_errors=True))

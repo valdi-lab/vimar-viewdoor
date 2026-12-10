@@ -51,6 +51,15 @@
     },
     "gate_outcome_unknown": {
       "message": "The opening command was interrupted: the gate may have moved. Check it before trying again; the command was not repeated."
+    },
+    "archive_not_loaded": {
+      "message": "No Vimar View Door monitor is loaded."
+    },
+    "archive_unknown_item": {
+      "message": "This archive item does not exist."
+    },
+    "archive_unavailable": {
+      "message": "The monitor did not send its picture list. Try again in a few seconds."
     }
   }
 }

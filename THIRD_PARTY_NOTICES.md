@@ -7,6 +7,11 @@ The device-specific packet adapter calls quii-helper's packet builder and was
 checked against Vimar View Door Android V2.2.11. No vendor application code,
 binaries, credentials, keys or artwork are included in this distribution.
 
+`custom_components/vimar_viewdoor/archive.py` contains code ported from
+quii-helper commit 9e648724754b10b282568662e3600be5859916e8
+(`protocols/tcp/archive/packets.py`, `protocols/tcp/archive/download.py` and the
+JPEG part of `media/archive/frames.py`), under the same MIT notice.
+
 The quii-helper MIT notice follows:
 
 MIT License

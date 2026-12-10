@@ -2,8 +2,9 @@
 
 An experimental local integration for Vimar video door phones that use the
 **View Door** mobile app. It provides a Home Assistant camera, buttons to open
-the pedestrian and driveway gates, and a separate browser-based test app for
-investigating audio and call notifications.
+the pedestrian and driveway gates, the monitor's picture archive in the Media
+panel, and a separate browser-based test app for investigating audio and call
+notifications.
 
 Maintained by [@zepedropaixao](https://github.com/zepedropaixao).
 This is an independent community project, with no affiliation to Vimar or
@@ -25,6 +26,7 @@ Qualvision. It is distinct from integrations for Vimar VIEW, By-me or SIP device
 | Simulate a call | Not implemented | Silent local UI simulation; the physical bell is not activated |
 | Answer, decline or hang up a real device call | Not implemented | Not implemented; opening audio is not a verified answer acknowledgment |
 | Door/gate unlocking | Two buttons (pedestrian, driveway); single attempt per press, ported from antnic/ha-vimar-view-door | Not implemented |
+| Picture archive | Media panel, one folder per day; listing and download tested on an IDS9457AW | Not implemented |
 
 Neither an Android emulator nor the vendor cloud is required for this project's
 local camera connection. The standalone test app is optional; it is not part of
@@ -135,6 +137,29 @@ which was physically verified on an IDS9457AW.
 - Acknowledgement is not proof of movement; there is no gate position sensor.
 - Whether a press works while the camera is being viewed in HA is not yet
   verified. The log records whether a camera relay was active at press time.
+
+## Picture archive
+
+The monitor saves a picture when someone rings. Home Assistant shows them in
+**Media → Vimar View Door**, with one folder per day for the last 31 days, as on
+the monitor itself.
+
+- A day is read from the monitor only when you open its folder (about 3
+  seconds): the monitor searches one day per request, and each request costs it
+  a full TLS handshake. Nothing is polled in the background.
+- Each picture is downloaded once over the local stream port (about 0.1 s) and
+  then kept in `.storage/vimar_viewdoor/<entry id>/archive`. Cached pictures
+  older than 90 days are deleted at startup, and the folder is deleted when the
+  integration is removed. They are pictures of people at your door: they are
+  included in Home Assistant backups.
+- Pictures are downloaded one at a time. If the monitor cannot be reached,
+  further downloads fail fast for 20 seconds instead of each waiting for a
+  timeout; a picture the monitor refuses fails only itself.
+- Times are the monitor's local clock. Nothing is deleted or changed on the
+  monitor, and no live view is opened.
+
+The file-mode download is ported from
+[xaer981/quii-helper](https://github.com/xaer981/quii-helper) (MIT).
 
 ## Experimental call events
 

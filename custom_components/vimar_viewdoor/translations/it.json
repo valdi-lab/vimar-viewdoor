@@ -51,6 +51,15 @@
     },
     "gate_outcome_unknown": {
       "message": "Il comando di apertura si è interrotto: il cancello potrebbe essersi mosso. Controllalo prima di riprovare; il comando non è stato ripetuto."
+    },
+    "archive_not_loaded": {
+      "message": "Nessun monitor Vimar View Door è caricato."
+    },
+    "archive_unknown_item": {
+      "message": "Questo elemento dell'archivio non esiste."
+    },
+    "archive_unavailable": {
+      "message": "Il monitor non ha inviato l'elenco delle foto. Riprova tra qualche secondo."
     }
   }
 }

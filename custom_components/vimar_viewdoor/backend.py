@@ -112,6 +112,8 @@ class ViewDoorBackend:
         # Async callback set by the camera entity and awaited after every relay
         # check, so Home Assistant drops a stream bound to a closed relay URL.
         self.on_relay_check = None
+        # ArchiveStore set by async_setup_entry; None if the archive is disabled.
+        self.archive = None
 
     @property
     def auth_code(self) -> str:
