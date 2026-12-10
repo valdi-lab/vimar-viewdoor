@@ -1,11 +1,12 @@
 # Third-party notices
 
-This integration depends on **quii-helper 0.2.0**, by the quii-helper contributors,
+This integration depends on **quii-helper 0.9.0**, by the quii-helper contributors,
 licensed under the MIT License: https://github.com/xaer981/quii-helper.
 
-The device-specific packet adapter calls quii-helper's packet builder and was
-checked against Vimar View Door Android V2.2.11. No vendor application code,
-binaries, credentials, keys or artwork are included in this distribution.
+quii-helper builds the live-open packet with the same channel and stream fields
+as Vimar View Door Android V2.2.11; up to quii-helper 0.2.0 the integration set
+them through its own adapter. No vendor application code, binaries,
+credentials, keys or artwork are included in this distribution.
 
 `custom_components/vimar_viewdoor/archive.py` contains code ported from
 quii-helper commit 9e648724754b10b282568662e3600be5859916e8

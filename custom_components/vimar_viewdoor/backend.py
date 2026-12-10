@@ -13,7 +13,6 @@ import xml.etree.ElementTree as ET
 
 from quii_helper import Camera
 from quii_helper.camera.connection.session import CameraConnector
-from quii_helper.protocols.quii.live_packets import build_live_play_packet
 from quii_helper.protocols.tcp.live.session import LanTcpSession
 
 # Close an unused relay this long after the last stream request. The monitor
@@ -45,45 +44,17 @@ class DeviceInfo:
     stream_key: str = field(repr=False)
 
 
-@dataclass
-class ViewDoorPacketBuilder:
-    """Match View Door's native channel/stream fields, without global patches.
-
-    Packet layout derived from View Door Android V2.2.11's CQUIIStreamLive.
-    QUII packet/encryption implementation is provided by quii-helper (MIT).
-    """
-    username: str
-    password: str = field(repr=False)
-    path: str
-    key: str = field(repr=False)
-    channel: int
-    stream: int
-
-    def build_live_open_packet(self, *, crypto_mode: int, play_param: int = 1,
-                               stream_flag: int = 0,
-                               timestamp_ms: int | None = None) -> bytes:
-        return build_live_play_packet(
-            self.username, self.password, self.path,
-            timestamp_ms=timestamp_ms,
-            ext_len_low=self.channel & 255,
-            ext_len_high=self.channel >> 8,
-            stream_flag=self.stream - 1,
-            play_param=play_param, crypto_mode=crypto_mode, sha_mode=1,
-            key=self.key.encode(), encrypt=crypto_mode != 0,
-        )[2]
-
-
 class ViewDoorConnector(CameraConnector):
-    """Replace only this connection's playback packet builder."""
+    """quii-helper's connector, plus the experimental call observer.
+
+    Since quii-helper 0.9.0 the live-open packet carries the channel and the
+    zero-based stream in the same fields as View Door Android V2.2.11
+    (CQUIIStreamLive), so no packet override is needed any more.
+    """
     call_observer = None
 
-    def create_lan_session(self) -> LanTcpSession:
-        session = super().create_lan_session()
-        client = session._client  # Internal API: dependency pinned to 0.2.0.
-        client.live_open_builder = ViewDoorPacketBuilder(
-            username=client.username, password=client.password, path=client.path,
-            key=client.key, channel=self.config.channel, stream=self.config.stream,
-        )
+    def create_lan_session(self, *, channel: int | None = None) -> LanTcpSession:
+        session = super().create_lan_session(channel=channel)
         if self.call_observer is not None:
             from .calls import observe_session
             observe_session(session, self.call_observer)
@@ -242,7 +213,7 @@ class ViewDoorBackend:
             stream.wait(timeout=0)  # Re-raises a producer error.
         except Exception:
             return True
-        thread = getattr(stream, "_thread", None)  # Private: dependency pinned to 0.2.0.
+        thread = getattr(stream, "_thread", None)  # Private: dependency pinned to 0.9.0.
         if thread is None or not thread.is_alive():
             return True
         count = stream.stats["h264"]["access_units"]

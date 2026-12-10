@@ -61,7 +61,7 @@ validated. Similar-looking Vimar devices may use different protocols.
   the custom-repository installation method, or access to HA's
   `custom_components` directory for manual installation.
 
-The integration installs `quii-helper==0.2.0` and uses HA's `ffmpeg` and `stream`
+The integration installs `quii-helper==0.9.0` and uses HA's `ffmpeg` and `stream`
 integrations. Internet access is needed to download dependencies during setup;
 local camera operation does not require a cloud account.
 
@@ -325,7 +325,7 @@ integration deliberately stops rather than silently accepting the change.
 
 ```sh
 python3 -m venv .venv
-.venv/bin/pip install pytest quii-helper==0.2.0
+.venv/bin/pip install pytest quii-helper==0.9.0
 .venv/bin/python -m pytest -q tests
 ```
 
@@ -335,8 +335,11 @@ malformed call data and observer-failure isolation. Synthetic event tests do not
 validate real hardware call delivery. CI is configured for Python 3.12 and 3.14;
 a CI configuration is not a claim that hosted checks have already passed.
 
-The transport adapter uses a private interface in `quii-helper`, so that
-requirement is pinned. No global patches to the installed library are made.
+Since `quii-helper` 0.9.0 the live-open packet already carries View Door's
+channel and stream fields, so the integration no longer replaces it. The relay
+still reads one private attribute of the library's RTSP handle to notice a dead
+producer, so the requirement stays pinned. No global patches to the installed
+library are made.
 
 ### Remaining work
 

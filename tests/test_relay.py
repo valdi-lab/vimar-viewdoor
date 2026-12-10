@@ -14,7 +14,7 @@ spec.loader.exec_module(b)
 
 
 class FakeRelay:
-    """Stand-in for quii-helper's CameraRtspStream (0.2.0 attributes only)."""
+    """Stand-in for quii-helper's CameraRtspStream (only the attributes the relay uses)."""
 
     def __init__(self, url='rtsp://127.0.0.1:1111/live', clients=0, alive=True, error=None):
         self.url = url

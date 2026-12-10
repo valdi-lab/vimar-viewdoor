@@ -30,7 +30,7 @@ be built on verified behaviour rather than guesses.
 | Indoor monitor | IDS9457AW Wi-Fi monitor |
 | Firmware | `V100.R001.A344.00.G0078.B003` |
 | Camera selection | Channel 1, stream 2 (the HA default) |
-| Library | `quii-helper` 0.2.0, LAN only, no vendor cloud |
+| Library | `quii-helper` 0.2.0 (the integration now uses 0.9.0), LAN only, no vendor cloud |
 | Talk session code | [`examples/local_preview/talk.py`](../examples/local_preview/talk.py), unchanged |
 
 The measurements used short local probe scripts, which are not part of this
@@ -195,10 +195,10 @@ A control, such as a switch, that opens the talk session on demand, sends
 silence to keep it open, and closes it after a maximum time. The outdoor sound
 then arrives in the preview's audio track. To reach the HA frontend:
 
-- **Today's RTSP bridge is video-only.** `serve_rtsp()` in `quii-helper` 0.2.0
-  carries no audio. Version 0.9.0 can add a G.711 track with `audio=True`, but
-  it has not been verified on Vimar, and upgrading would affect the camera,
-  which relies on pinned internals of 0.2.0.
+- **Today's RTSP bridge is video-only.** The integration now uses
+  `quii-helper` 0.9.0, whose `serve_rtsp()` can add a G.711 track with
+  `audio=True`. That option is not enabled yet and has not been verified on
+  Vimar.
 - **The HA player drops this audio.** HA's HLS stream keeps only AAC and MP3
   audio, so the G.711 track is lost there. It can be played over WebRTC through
   go2rtc, which accepts PCMA, or after transcoding to AAC.

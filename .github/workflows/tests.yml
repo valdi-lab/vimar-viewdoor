@@ -13,6 +13,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m pip install pytest quii-helper==0.2.0
+      - run: python -m pip install pytest quii-helper==0.9.0
       - run: python -m pytest -q tests
       - run: python -m compileall -q custom_components examples
