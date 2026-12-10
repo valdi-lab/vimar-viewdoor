@@ -10,7 +10,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers.event import async_track_time_interval
 
 from .backend import AuthenticationError, CertificateChangedError, ViewDoorBackend
-from .const import CONF_CHANNEL, CONF_FINGERPRINT, CONF_STREAM, DOMAIN
+from .const import CONF_CHANNEL, CONF_FINGERPRINT, CONF_STREAM, DOMAIN, RELAY_CHECK_SECONDS
 
 PLATFORMS = [Platform.CAMERA, Platform.EVENT]
 
@@ -33,11 +33,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     async def check_idle(_now):
         await hass.async_add_executor_job(backend.close_if_idle)
+        if backend.on_relay_check is not None:
+            await backend.on_relay_check()
 
     async def shutdown(_event):
         await hass.async_add_executor_job(backend.close)
 
-    entry.async_on_unload(async_track_time_interval(hass, check_idle, timedelta(seconds=30)))
+    entry.async_on_unload(async_track_time_interval(
+        hass, check_idle, timedelta(seconds=RELAY_CHECK_SECONDS)))
     entry.async_on_unload(hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, shutdown))
     try:
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

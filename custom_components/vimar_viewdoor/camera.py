@@ -32,6 +32,39 @@ class ViewDoorCamera(Camera):
     def use_stream_for_stills(self):
         return True
 
+    async def async_added_to_hass(self):
+        await super().async_added_to_hass()
+        self._backend.on_relay_check = self.async_drop_stale_stream
+
+    async def async_will_remove_from_hass(self):
+        if self._backend.on_relay_check == self.async_drop_stale_stream:
+            self._backend.on_relay_check = None
+        await super().async_will_remove_from_hass()
+
+    async def async_create_stream(self):
+        """Never reuse an HA stream bound to a relay URL that no longer exists."""
+        await self.async_drop_stale_stream()
+        return await super().async_create_stream()
+
+    async def async_drop_stale_stream(self):
+        """Discard HA's stream unless it reads from the currently running relay.
+
+        HA asks for stream_source() only when it creates a stream, and still
+        images reuse an existing stream directly, while every relay gets a new
+        loopback port. Dropping the stale stream makes HA ask again, which
+        starts a fresh relay. Also run periodically by the relay check.
+        """
+        async with self._lock:
+            live_url = await self.hass.async_add_executor_job(self._backend.live_url)
+            stale = self.stream
+            if stale is not None and stale.source != live_url:
+                self.stream = None
+            else:
+                stale = None
+        if stale is not None:
+            await stale.stop()
+            self.async_write_ha_state()
+
     async def stream_source(self):
         async with self._lock:
             return await self.hass.async_add_executor_job(self._backend.stream_url)

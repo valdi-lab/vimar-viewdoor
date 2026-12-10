@@ -16,6 +16,16 @@ from quii_helper.camera.connection.session import CameraConnector
 from quii_helper.protocols.quii.live_packets import build_live_play_packet
 from quii_helper.protocols.tcp.live.session import LanTcpSession
 
+# Close an unused relay this long after the last stream request.
+RELAY_IDLE_SECONDS = 90
+# Treat a running relay as dead when no H.264 access unit arrives for this long,
+# e.g. after the monitor hands its single live view to the View Door app.
+RELAY_STALL_SECONDS = 30
+
+
+def _monotonic() -> float:
+    return time.monotonic()
+
 
 class AuthenticationError(Exception):
     """The monitor rejected the device password."""
@@ -95,8 +105,12 @@ class ViewDoorBackend:
         self.info: DeviceInfo | None = None
         self._stream = None
         self._last_request = 0.0
+        self._progress = (0, 0.0)  # (access units seen, monotonic time of last change)
         self._lock = threading.RLock()
         self.call_observer = None
+        # Async callback set by the camera entity and awaited after every relay
+        # check, so Home Assistant drops a stream bound to a closed relay URL.
+        self.on_relay_check = None
 
     def read_status(self) -> ET.Element:
         """Read metadata only. Pin the certificate before sending credentials."""
@@ -171,26 +185,60 @@ class ViewDoorBackend:
         camera.connector.call_observer = self.call_observer
         return camera
 
+    def _relay_unusable(self) -> bool:
+        """Whether the relay's producer ended, failed or stopped delivering video.
+
+        The producer does not reconnect: when the monitor drops the session it
+        either exits (closing its RTSP server) or keeps waiting for packets.
+        """
+        stream = self._stream
+        if stream is None:
+            return False
+        try:
+            stream.wait(timeout=0)  # Re-raises a producer error.
+        except Exception:
+            return True
+        thread = getattr(stream, "_thread", None)  # Private: dependency pinned to 0.2.0.
+        if thread is None or not thread.is_alive():
+            return True
+        count = stream.stats["h264"]["access_units"]
+        now = _monotonic()
+        last_count, last_change = self._progress
+        if count != last_count:
+            self._progress = (count, now)
+            return False
+        return now - last_change > RELAY_STALL_SECONDS
+
+    def live_url(self) -> str | None:
+        """URL of the running relay, or None once an unusable relay is closed."""
+        with self._lock:
+            if self._relay_unusable():
+                self.close()
+            return self._stream.url if self._stream is not None else None
+
     def stream_url(self) -> str:
         """Start only on request; never expose the unauthenticated bridge on LAN."""
         with self._lock:
-            self._last_request = time.monotonic()
-            if self._stream is not None:
-                try:
-                    self._stream.wait(timeout=0)
-                except Exception:
-                    self._stream.close()
-                    self._stream = None
+            self._last_request = _monotonic()
+            if self._relay_unusable():
+                self.close()
             if self._stream is None:
                 self.initialize()  # Refresh the key and recheck the pinned certificate.
                 self._stream = self.create_camera().serve_rtsp(host="127.0.0.1", port=0)
+                self._progress = (0, _monotonic())
             return self._stream.url
 
-    def close_if_idle(self) -> None:
+    def close_if_idle(self) -> bool:
+        """Close an unused or unusable relay; return whether one was closed."""
         with self._lock:
-            if self._stream is not None and self._stream.server.client_count == 0:
-                if time.monotonic() - self._last_request > 90:
-                    self.close()
+            if self._stream is None:
+                return False
+            idle = (self._stream.server.client_count == 0
+                    and _monotonic() - self._last_request > RELAY_IDLE_SECONDS)
+            if idle or self._relay_unusable():
+                self.close()
+                return True
+            return False
 
     def close(self) -> None:
         with self._lock:

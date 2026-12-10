@@ -102,6 +102,12 @@ RTSP port. In a container installation, that loopback address refers to the HA
 container itself. The relay starts on demand and closes after it has no viewers
 and has been idle for approximately 90 seconds.
 
+The monitor serves one live view at a time. If it ends the relay's session (for
+example when the View Door app opens its own live view) or stops sending video
+for 30 seconds, the relay is closed and Home Assistant discards the stream bound
+to it. The next time the camera is opened, a fresh relay is started, so the
+integration no longer needs to be reloaded after the app has been used.
+
 ## Experimental call events
 
 Home Assistant adds a **Call candidate (experimental)** event entity. Its event
