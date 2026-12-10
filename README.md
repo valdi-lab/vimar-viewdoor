@@ -10,9 +10,11 @@ Maintained by [@zepedropaixao](https://github.com/zepedropaixao).
 This is an independent community project, with no affiliation to Vimar or
 Qualvision. It is distinct from integrations for Vimar VIEW, By-me or SIP devices.
 
-> **Early beta:** video has been validated on one monitor. Outdoor audio,
-> two-way speech and real incoming-call handling are not confirmed. Do not rely
-> on this release to alert you when someone is at the door.
+> **Early beta:** video has been validated on one monitor. Outdoor listening
+> and speech have been verified at the protocol level on one monitor (see
+> [audio findings](docs/audio.md)), but Home Assistant has no audio features
+> yet. Real incoming-call handling is not confirmed. Do not rely on this release
+> to alert you when someone is at the door.
 
 ## What works, and what is experimental?
 
@@ -20,8 +22,8 @@ Qualvision. It is distinct from integrations for Vimar VIEW, By-me or SIP device
 | --- | --- | --- |
 | Local device authentication | Tested, with device certificate pinning | Tested, requires a configured certificate pin |
 | Live video | Camera stream source and snapshots tested locally; dashboard/HLS playback still needs validation | Live video tested |
-| Outdoor audio | Not implemented in the HA camera | Experimental; incoming packets do not prove useful outdoor sound |
-| Speak to the outdoor panel | Not implemented | Experimental hold-to-talk; speech at the panel is not verified |
+| Outdoor audio | Not implemented; listening through a talk session verified on an IDS9457AW ([findings](docs/audio.md)) | Uses the verified talk-session path; the app's interface was not re-tested |
+| Speak to the outdoor panel | Not implemented; test tones verified at the panel ([findings](docs/audio.md)) | Hold-to-talk uses the same path; real speech not yet tested |
 | Incoming doorbell calls | Unverified `call_candidate` event during an active camera preview | Unverified candidate display during preview |
 | Simulate a call | Not implemented | Silent local UI simulation; the physical bell is not activated |
 | Answer, decline or hang up a real device call | Not implemented | Not implemented; opening audio is not a verified answer acknowledgment |
@@ -55,18 +57,36 @@ validated. Similar-looking Vimar devices may use different protocols.
   TCP **34567**. A fixed address or DHCP reservation is useful.
 - The numeric **View Door device password**. This is not the Wi-Fi password,
   MyVimar account password or a door-unlock code.
-- HACS for the custom-repository installation method, or access to HA's
+- The built-in **Marketplace** (or HACS on older Home Assistant releases) for
+  the custom-repository installation method, or access to HA's
   `custom_components` directory for manual installation.
 
 The integration installs `quii-helper==0.2.0` and uses HA's `ffmpeg` and `stream`
 integrations. Internet access is needed to download dependencies during setup;
 local camera operation does not require a cloud account.
 
-## Install with HACS
+## Install from the Marketplace
 
-This project is intended for installation as a **custom repository**. It is not
-listed in HACS's default catalogue. HACS installation and automated HACS
-validation still need verification on this beta.
+Recent Home Assistant releases include a built-in **Marketplace** that
+replaces HACS. The 2026.11 release was checked. An existing HACS installation is
+migrated to it. This project is installed as a **custom repository**: it is not
+listed in the default catalogue. This is how the integration was installed on
+the tested setup.
+
+1. Open **Marketplace** in Home Assistant.
+2. Connect a GitHub account when asked. The Marketplace needs it to add custom
+   repositories and keep them up to date. It only reads public information, and
+   you never enter your GitHub password in Home Assistant.
+3. Add `https://github.com/zepedropaixao/vimar-viewdoor` as a custom repository
+   with category **Integration**.
+4. Install **Vimar View Door**, then restart Home Assistant when the repair
+   notice asks you to.
+5. Continue with the configuration steps below.
+
+### Older releases: install with HACS
+
+On releases without the Marketplace, use HACS. HACS installation and automated
+HACS validation still need verification on this beta.
 
 1. Open HACS and choose **Custom repositories** from its menu.
 2. Add `https://github.com/zepedropaixao/vimar-viewdoor` with category **Integration**.
@@ -173,6 +193,24 @@ the monitor itself.
 The file-mode download is ported from
 [xaer981/quii-helper](https://github.com/xaer981/quii-helper) (MIT).
 
+## Outdoor audio
+
+The HA integration does not handle audio yet, but the monitor's behaviour is now
+known. See [audio findings](docs/audio.md) for the measurements, the protocol
+sequence and three features they make possible.
+
+- The plain preview that the HA camera opens carries a G.711 A-law audio track
+  (8000 Hz) that contains only digital silence.
+- Opening the View Door talk session turns the outdoor microphone on. Real
+  outdoor sound then arrives in that same audio track.
+- Audio sent over the talk session is played by the outdoor loudspeaker. The
+  panel is half-duplex, with about 0.3 s of round trip.
+- While a talk session is open, the indoor monitor shows the same conversation
+  icon as when the View Door app is in a call.
+
+Feasible next steps are announcements at the door (an outdoor speaker for TTS
+and audio files), listening from HA, and a live two-way conversation.
+
 ## Experimental call events
 
 Home Assistant adds a **Call candidate (experimental)** event entity. Its event
@@ -262,9 +300,9 @@ credentials. The integration does not guess passwords.
 
 **Video works, but audio is silent**
 
-This is an unresolved limitation. Test the computer's local playback separately,
-then check received audio. A successful audio handshake is not proof that the
-outdoor microphone or speaker is active.
+This is expected with the preview alone. The outdoor microphone is off unless a
+talk session is open: in the test app, select **Enable outdoor audio**. Test the
+computer's local playback separately. See [audio findings](docs/audio.md).
 
 **View Door on the phone cannot connect**
 
@@ -305,10 +343,13 @@ requirement is pinned. No global patches to the installed library are made.
 - Capture a physical button press and identify the initial call event.
 - Verify call delivery while no preview is running.
 - Identify and validate answer, decline and end-of-call signaling.
-- Verify outdoor microphone audio and speech at the outdoor panel.
-- Add suitable HA audio/call controls after the underlying behavior is verified.
+- Add HA audio features on the verified talk-session path: announcements at the
+  door, listening, then two-way conversation ([findings](docs/audio.md)).
+- Verify a talk session without a preview open, and what happens if someone
+  rings while one is open.
 - Validate installation and dashboard streaming in a running Home Assistant setup.
-- Complete HACS validation and collect compatibility reports for other monitors.
+- Complete Marketplace/HACS validation (both read `hacs.json`) and collect
+  compatibility reports for other monitors.
 
 When reporting a problem, include the monitor model, firmware, HA version and a
 redacted description of the result. Do not post device passwords, UIDs, stream
