@@ -11,7 +11,8 @@ ROOT = Path(__file__).parents[1] / 'custom_components/vimar_viewdoor'
 BUTTON_KEYS = {'open_pedestrian', 'open_driveway'}
 LOCK_KEYS = {'pedestrian_gate', 'driveway_gate'}
 ERROR_KEYS = {'gate_busy', 'gate_cooldown', 'gate_not_sent', 'gate_outcome_unknown',
-              'archive_not_loaded', 'archive_unknown_item', 'archive_unavailable'}
+              'archive_not_loaded', 'archive_unknown_item', 'archive_unavailable',
+              'other_camera_in_use'}
 
 
 @pytest.mark.parametrize('filename', ['strings.json', 'translations/en.json', 'translations/it.json'])

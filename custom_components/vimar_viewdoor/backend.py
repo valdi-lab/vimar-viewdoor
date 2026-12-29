@@ -21,6 +21,9 @@ RELAY_IDLE_SECONDS = 30
 # Treat a running relay as dead when no H.264 access unit arrives for this long,
 # e.g. after the monitor hands its single live view to the View Door app.
 RELAY_STALL_SECONDS = 30
+# With one video at a time, a camera just requested live keeps it this long
+# even before its viewer connects to the relay.
+LIVE_CLAIM_SECONDS = 10
 
 
 def _monotonic() -> float:
@@ -33,6 +36,10 @@ class AuthenticationError(Exception):
 
 class CertificateChangedError(Exception):
     """The monitor no longer presents its configured certificate."""
+
+
+class OtherCameraInUseError(Exception):
+    """The other camera is being watched and the monitor serves one video."""
 
 
 @dataclass(frozen=True)
@@ -87,6 +94,23 @@ class ViewDoorBackend:
         self.archive = None
         # GateController shared by the gate buttons and locks, set by async_setup_entry.
         self.gate_controller = None
+        # Backend of the second camera (own channel and relay), set by
+        # async_setup_entry. Archive and gates stay on this one.
+        self.second = None
+        # The other camera and the lock shared with it, set by share_video().
+        self.peer: ViewDoorBackend | None = None
+        self._video_lock = None
+        self._shut_down = False
+
+    def share_video(self, other: ViewDoorBackend) -> None:
+        """Let only one of the two cameras hold a relay at a time."""
+        self.peer, other.peer = other, self
+        self._video_lock = other._video_lock = threading.Lock()
+
+    @property
+    def cameras(self) -> list[ViewDoorBackend]:
+        """This backend and, if configured, the second camera's one."""
+        return [self] if self.second is None else [self, self.second]
 
     @property
     def auth_code(self) -> str:
@@ -170,7 +194,7 @@ class ViewDoorBackend:
     @property
     def relay_active(self) -> bool:
         """Whether a camera relay currently holds a live session (diagnostics)."""
-        return self._stream is not None
+        return any(item._stream is not None for item in self.cameras)
 
     def initialize(self) -> DeviceInfo:
         with self._lock:
@@ -233,7 +257,28 @@ class ViewDoorBackend:
 
     def stream_url(self) -> str:
         """Start only on request; never expose the unauthenticated bridge on LAN."""
+        if self.peer is None:
+            return self._start_relay()
+        # Lock order: shared video lock, then one backend lock at a time.
+        with self._video_lock:
+            self.peer._yield_video()
+            return self._start_relay()
+
+    def _yield_video(self) -> None:
+        """Close this relay for the other camera, unless somebody is watching."""
         with self._lock:
+            if self._stream is None:
+                return
+            watched = (self._stream.server.client_count > 0
+                       or _monotonic() - self._last_request < LIVE_CLAIM_SECONDS)
+            if watched and not self._relay_unusable():
+                raise OtherCameraInUseError("The other camera is in use")
+            self.close()
+
+    def _start_relay(self) -> str:
+        with self._lock:
+            if self._shut_down:
+                raise OSError("The integration is unloaded")
             self._last_request = _monotonic()
             if self._relay_unusable():
                 self.close()
@@ -254,6 +299,12 @@ class ViewDoorBackend:
                 self.close()
                 return True
             return False
+
+    def shutdown(self) -> None:
+        """Close the relay for good: a late request must not start an orphan."""
+        with self._lock:
+            self._shut_down = True
+            self.close()
 
     def close(self) -> None:
         with self._lock:

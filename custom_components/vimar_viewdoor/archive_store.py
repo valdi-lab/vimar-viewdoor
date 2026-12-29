@@ -75,13 +75,31 @@ class ArchiveStore:
         except Exception as exc:  # noqa: BLE001 - UI boundary; credentials never in messages
             _LOGGER.warning("Archive listing for %s failed: %s", day, type(exc).__name__)
             raise ArchiveUnavailable(type(exc).__name__) from exc
+        records = self._usable(listing)
+        self._days[day] = (now, records)
+        return records
+
+    def latest(self, day: date) -> list[archive.ArchiveRecord]:
+        """Most recent pictures of a day (first page only), always from the monitor.
+
+        Two requests instead of three or more; errors reach the caller as they are.
+        """
+        with self._lock:
+            listing = archive.list_records(self._backend.cgi_request, day, day,
+                                           first_page_only=True)
+            records = self._usable(listing)
+            cached = self._days.get(day)
+            if cached is not None and not {r.file_name for r in records} <= {
+                    r.file_name for r in cached[1]}:
+                del self._days[day]  # The Media panel must show the new picture.
+            return records
+
+    def _usable(self, listing: archive.ArchiveListing) -> list[archive.ArchiveRecord]:
         unique = {r.file_name: r for r in listing.records
                   if r.file_type == "picture" and r.start is not None
                   and archive.is_valid_file_name(r.file_name)}
-        records = sorted(unique.values(), key=lambda r: r.start, reverse=True)
-        self._days[day] = (now, records)
         self._records.update(unique)
-        return records
+        return sorted(unique.values(), key=lambda r: r.start, reverse=True)
 
     # --- Pictures -------------------------------------------------------------
 

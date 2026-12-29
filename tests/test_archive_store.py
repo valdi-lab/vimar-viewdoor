@@ -114,6 +114,23 @@ def test_day_listing_is_newest_first_and_cached_by_age(tmp_path):
     assert len(backend.commands) == 9  # Past days stay cached for minutes.
 
 
+def test_latest_reads_one_page_and_refreshes_the_day_only_for_a_new_picture(tmp_path):
+    backend = FakeBackend({'2026-12-10': [(NAME_B, '2026-12-10t15:28:41z')]})
+    store = s.ArchiveStore(backend, tmp_path, monotonic=lambda: 0.0)
+    store.list_day(TODAY, TODAY)
+    backend.commands.clear()
+    assert [r.file_name for r in store.latest(TODAY)] == [NAME_B]
+    assert backend.commands == ['get.record.session', 'get.record.message']
+    store.list_day(TODAY, TODAY)
+    assert len(backend.commands) == 2  # Still cached.
+    backend.days['2026-12-10'].insert(0, (NAME_A, '2026-12-10t15:29:33z'))
+    assert [r.file_name for r in store.latest(TODAY)] == [NAME_A, NAME_B]
+    assert [r.file_name for r in store.list_day(TODAY, TODAY)] == [NAME_A, NAME_B]
+    backend.fail_cgi = True
+    with pytest.raises(OSError):
+        store.latest(TODAY)
+
+
 def test_listing_failure_is_reported_without_details(tmp_path):
     store, backend, _ = make(tmp_path)
     backend.fail_cgi = True

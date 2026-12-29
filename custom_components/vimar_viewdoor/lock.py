@@ -40,6 +40,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 class ViewDoorGateLock(LockEntity):
     _attr_has_entity_name = True
+    _attr_entity_registry_enabled_default = False  # Opening is enabled by hand.
     _attr_should_poll = False
     _attr_supported_features = LockEntityFeature.OPEN
 

@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Connect your Vimar View Door monitor",
-        "description": "Enter its local IP address and the numeric device password used by View Door. This uses a local connection. The certificate presented by this address during setup will be remembered for later connections. Camera and gate buttons are experimental; ring alerts and two-way audio are not included.",
+        "description": "Enter its local IP address and the numeric device password used by View Door. This uses a local connection. The certificate presented by this address during setup will be remembered for later connections. Camera and gate buttons are experimental; two-way audio is not included.",
         "data": {
           "name": "Name",
           "host": "Monitor IP address",
@@ -30,6 +30,11 @@
     }
   },
   "entity": {
+    "camera": {
+      "second": {
+        "name": "Second camera"
+      }
+    },
     "button": {
       "open_pedestrian": {
         "name": "Open pedestrian gate"
@@ -44,6 +49,11 @@
       },
       "driveway_gate": {
         "name": "Driveway gate"
+      }
+    },
+    "event": {
+      "ring": {
+        "name": "Doorbell"
       }
     }
   },
@@ -68,6 +78,30 @@
     },
     "archive_unavailable": {
       "message": "The monitor did not send its picture list. Try again in a few seconds."
+    },
+    "other_camera_in_use": {
+      "message": "The other camera is in use. Close it and try again in about 30 seconds."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options",
+        "data": {
+          "second_channel": "Channel of the second camera",
+          "simultaneous_video": "The monitor handles two videos at once",
+          "ring_interval": "Ring detection: seconds between two checks"
+        },
+        "data_description": {
+          "second_channel": "0 = no second camera (default), otherwise usually 2. The first camera uses channel 1.",
+          "simultaneous_video": "Leave off unless you have checked it. While off, only one camera can be watched and previews never open a video.",
+          "ring_interval": "0 = off (default), otherwise 5 to 300; 10 is a good start. When on, the monitor is asked for new pictures at every interval, day and night, and a new picture becomes a ring. The ring arrives with a delay of up to this time plus a few seconds."
+        }
+      }
+    },
+    "error": {
+      "same_channel": "The second camera must use a channel different from the first one.",
+      "interval_too_short": "Use 0 to turn ring detection off, or at least 5 seconds."
     }
   }
 }

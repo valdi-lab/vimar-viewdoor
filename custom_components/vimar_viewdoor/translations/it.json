@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Collega il monitor Vimar View Door",
-        "description": "Inserisci l'indirizzo IP locale e la password numerica del dispositivo usata da View Door. La connessione è solo locale. Il certificato presentato da questo indirizzo durante la configurazione verrà ricordato per le connessioni successive. Camera e pulsanti di apertura sono sperimentali; notifiche di chiamata e audio bidirezionale non sono inclusi.",
+        "description": "Inserisci l'indirizzo IP locale e la password numerica del dispositivo usata da View Door. La connessione è solo locale. Il certificato presentato da questo indirizzo durante la configurazione verrà ricordato per le connessioni successive. Camera e pulsanti di apertura sono sperimentali; l'audio bidirezionale non è incluso.",
         "data": {
           "name": "Nome",
           "host": "Indirizzo IP del monitor",
@@ -30,6 +30,11 @@
     }
   },
   "entity": {
+    "camera": {
+      "second": {
+        "name": "Seconda telecamera"
+      }
+    },
     "button": {
       "open_pedestrian": {
         "name": "Apri pedonale"
@@ -44,6 +49,11 @@
       },
       "driveway_gate": {
         "name": "Cancello carrabile"
+      }
+    },
+    "event": {
+      "ring": {
+        "name": "Campanello"
       }
     }
   },
@@ -68,6 +78,30 @@
     },
     "archive_unavailable": {
       "message": "Il monitor non ha inviato l'elenco delle foto. Riprova tra qualche secondo."
+    },
+    "other_camera_in_use": {
+      "message": "L'altra telecamera è in uso. Chiudila e riprova tra circa 30 secondi."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opzioni",
+        "data": {
+          "second_channel": "Canale della seconda telecamera",
+          "simultaneous_video": "Il monitor regge due video insieme",
+          "ring_interval": "Rilevamento suonata: secondi tra due controlli"
+        },
+        "data_description": {
+          "second_channel": "0 = nessuna seconda telecamera (predefinito), altrimenti di solito 2. La prima usa il canale 1.",
+          "simultaneous_video": "Lascia spento se non lo hai verificato. Da spento si guarda una telecamera alla volta e le anteprime non aprono mai un video.",
+          "ring_interval": "0 = disattivato (predefinito), altrimenti da 5 a 300; 10 è un buon inizio. Da attivo chiede al monitor le nuove foto a ogni intervallo, giorno e notte, e una foto nuova diventa una suonata. La suonata arriva con un ritardo fino a questo tempo più qualche secondo."
+        }
+      }
+    },
+    "error": {
+      "same_channel": "La seconda telecamera deve usare un canale diverso dalla prima.",
+      "interval_too_short": "Usa 0 per disattivare il rilevamento della suonata, oppure almeno 5 secondi."
     }
   }
 }

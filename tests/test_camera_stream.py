@@ -22,6 +22,7 @@ def make_camera(live_url):
         live_url=lambda: live_url,
         stream_url=lambda: NEW_URL,
         on_relay_check=None,
+        peer=None,
     )
     camera = camera_module.ViewDoorCamera(SimpleNamespace(data={'name': 'Door'}), backend)
 

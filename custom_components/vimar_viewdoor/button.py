@@ -53,6 +53,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 class ViewDoorGateButton(ButtonEntity):
     _attr_has_entity_name = True
+    _attr_entity_registry_enabled_default = False  # Opening is enabled by hand.
 
     def __init__(self, backend, controller, lock_number, translation_key, icon):
         self._controller = controller
